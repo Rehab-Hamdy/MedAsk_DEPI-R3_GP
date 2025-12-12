@@ -1,0 +1,28 @@
+# Project dependencies
+fastapi
+uvicorn[standard]
+python-multipart
+
+sqlalchemy
+psycopg2-binary
+
+pydantic
+python-dotenv
+
+# Text extraction
+pdfminer.six
+python-docx
+pytesseract
+Pillow
+
+# Tokenization for chunking
+tiktoken
+
+# LLM client (OpenAI API)
+openai
+
+# Optional logging utilities
+loguru
+
+# For tests
+pytest
