@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upload Documents - MedAsk</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <h1>MedAsk</h1>
+        <div class="nav-links">
+            <a href="/upload" class="active">Upload</a>
+            <a href="/ask">Ask</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="header">
+            <h2>Upload Documents</h2>
+            <p>Upload PDF, DOCX, TXT, or CSV files to add them to the knowledge base</p>
+        </div>
+
+        <div id="messageContainer"></div>
+
+        <div class="upload-section">
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">📄</div>
+                <div class="upload-text">Drag and drop files here</div>
+                <div class="upload-hint">or click to browse</div>
+                <input type="file" id="fileInput" class="file-input" accept=".pdf,.docx,.txt,.csv" multiple>
+            </div>
+            <button class="upload-btn" id="uploadBtn" disabled>Upload Files</button>
+
+            <div class="uploaded-files" id="uploadedFiles" style="display: none;">
+                <h3>Uploaded Documents</h3>
+                <ul class="file-list" id="fileList"></ul>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/upload.js"></script>
+</body>
+</html>
+

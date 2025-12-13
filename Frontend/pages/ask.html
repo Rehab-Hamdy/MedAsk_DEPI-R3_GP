@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ask Questions - MedAsk</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <h1>MedAsk</h1>
+        <div class="nav-links">
+            <a href="/upload">Upload</a>
+            <a href="/ask" class="active">Ask</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div id="messageContainer"></div>
+
+        <div class="chat-layout">
+            <div class="chat-history">
+                <h3>Chat History</h3>
+                <button class="new-chat-btn" id="newChatBtn">+ New Chat</button>
+                <ul class="chat-list" id="chatList"></ul>
+            </div>
+
+            <div class="chat-container">
+                <div class="chat-header">
+                    <h3 id="chatTitle">New Chat</h3>
+                </div>
+                <div class="chat-messages" id="chatMessages">
+                    <div class="message-bubble assistant">
+                        <div class="message-content">Hello! I'm MedAsk. How can I help you today?</div>
+                    </div>
+                </div>
+                <div class="chat-input-container">
+                    <input 
+                        type="text" 
+                        class="chat-input" 
+                        id="chatInput" 
+                        placeholder="Ask a question..."
+                        autocomplete="off"
+                    >
+                    <button class="send-btn" id="sendBtn">Send</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/ask.js"></script>
+</body>
+</html>
+
