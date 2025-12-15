@@ -1,255 +1,246 @@
-# MedAsk - Medical Question Answering System
+# 🩺 MedAsk — Medical Document Question Answering System (RAG)
 
-A simplified RAG (Retrieval-Augmented Generation) chatbot system for medical question answering. This is a mini-project extracted from the original ChatBot-RAG project, focusing only on document upload and Q&A functionality.
+MedAsk is a **Retrieval-Augmented Generation (RAG)** system that allows users to upload medical documents and ask natural-language questions about them.
+The system generates answers **strictly from the uploaded documents**, ensuring safety, accuracy, and zero hallucination — which is critical for medical use cases.
 
-## Features
+---
 
-- **Document Upload**: Upload PDF, DOCX, TXT, or CSV files to build a knowledge base
-- **Q&A Chatbot**: Ask questions and get answers based on uploaded documents
-- **Chat History**: Each chat maintains its own conversation history
-- **RAG System**: Uses vector embeddings and semantic search to find relevant information
+## 🚀 Key Features
 
-## Project Structure
+* 📄 Upload medical documents (PDF, DOCX, TXT, CSV)
+* 🔍 Semantic search using vector embeddings (pgvector)
+* 🤖 RAG-based question answering (no external knowledge)
+* 💬 Conversational chat with memory (multi-turn questions)
+* 🌍 Arabic & English support (automatic language detection)
+* ⚖️ Answer validation to prevent hallucinations
+* 🧠 Free & local embeddings (Sentence-Transformers)
+* 🗄 PostgreSQL for both relational data and vector storage
 
+---
+
+## 🧠 How MedAsk Works (High Level)
+
+1. User uploads medical documents
+2. Documents are:
+   
+   * Read and cleaned
+   * Split into overlapping text chunks
+   * Converted into vector embeddings
+   * Stored in PostgreSQL using pgvector
+4. User asks a question
+5. The question is:
+
+   * Rewritten using chat history
+   * Converted into a vector embedding
+6. Most relevant document chunks are retrieved
+7. The LLM generates an answer **only from retrieved content**
+8. The answer is validated against the context
+9. Chat history is stored for future follow-up questions
+
+---
+
+## 🧱 System Architecture
+
+**Backend**
+
+* FastAPI (REST API)
+* SQLAlchemy ORM
+
+**Database**
+
+* PostgreSQL
+* pgvector extension
+
+**AI Components**
+
+* Embedding model:
+  `sentence-transformers/distiluse-base-multilingual-cased-v2`
+* LLM providers (configurable):
+
+  * Groq
+
+**Frontend**
+
+* HTML / CSS / JavaScript
+* Simple UI focused on AI functionality
+
+---
+
+## 🗂 Database Design
+
+### Core Tables
+
+* `documents` — uploaded file metadata
+* `document_chunks` — text chunks + vector embeddings
+* `chats` — chat sessions
+* `chat_messages` — conversation history with citations
+
+### Vector Storage
+
+* Embeddings stored using **pgvector**
+* Cosine similarity used for retrieval
+
+---
+
+## 📥 Document Ingestion Pipeline
+
+* Supported formats:
+
+  * PDF
+  * DOCX
+  * TXT
+  * CSV
+* Steps:
+
+  1. Extract text
+  2. Normalize content
+  3. Detect duplicates using SHA-256 hash
+  4. Chunk text (800 chars, 100 overlap)
+  5. Generate embeddings
+  6. Store chunks in database
+
+---
+
+## 🔎 Retrieval Strategy
+
+* Top **K = 40** chunks retrieved from database
+* Only top **8 chunks** sent to the LLM
+* This balances:
+
+  * High recall (retrieval)
+  * High precision (generation)
+
+---
+
+## 💬 Conversational Memory
+
+* Stores both user and assistant messages
+* Uses recent messages to:
+
+  * Rewrite follow-up questions
+  * Resolve pronouns (e.g., “it”, “this”)
+* Uses:
+
+  * 8 messages for history retrieval
+  * 7 for query rewriting
+  * 6 for final answer prompt
+
+---
+
+## 🌍 Language Handling
+
+* Automatic Arabic / English detection
+* Multilingual embeddings allow:
+
+  * Arabic questions
+  * English documents
+* Retrieval is **language-agnostic**
+* Responses are generated in the user’s language
+
+---
+
+## ⚖️ Safety & Hallucination Control
+
+* Strict system rules:
+
+  * Answer only from retrieved context
+* LLM-based answerability judge:
+
+  * Validates if answer is supported
+* If unsupported:
+
+  * Returns a safe “I don’t know” response
+* No medical advice is invented
+
+---
+
+## 📡 API Endpoints
+
+### Upload Documents
+
+```http
+POST /upload
 ```
-MedAsk/
-├── Backend/
-│   ├── main.py           # FastAPI application
-│   ├── models.py         # Database models
-│   ├── schemas.py        # Pydantic schemas
-│   ├── database.py       # Database connection
-│   ├── ingestion.py      # Document processing & embedding
-│   ├── llm.py            # LLM integration (Gemini)
-│   ├── init_db.py        # Database initialization script
-│   └── requirements.txt  # Python dependencies
-├── Frontend/
-│   ├── pages/
-│   │   ├── upload.html   # Upload page
-│   │   └── ask.html      # Chatbot page
-│   ├── css/
-│   │   └── style.css     # Main stylesheet
-│   └── js/
-│       ├── upload.js     # Upload page JavaScript
-│       └── ask.js        # Chatbot page JavaScript
-└── README.md
+
+### Ask Questions
+
+```http
+POST /ask
 ```
 
-## Prerequisites
+### Chat Management
 
-1. **Python 3.8+**
-2. **PostgreSQL 12+** with **pgvector extension**
-3. **LLM Provider** (choose one):
-   - **Groq API Key** (FREE - recommended) - Get at https://console.groq.com/
-   - **Ollama** (FREE, local) - Install from https://ollama.ai
-   - **Gemini API Key** (if you have quota) - From Google AI Studio
-
-## Installation
-
-### 1. Clone or navigate to the MedAsk directory
-
-```bash
-cd MedAsk/Backend
+```http
+POST /chats
+GET  /chats
+GET  /chats/{chat_id}/messages
+DELETE /chats/{chat_id}
 ```
 
-### 2. Create a virtual environment (recommended)
+### Health Check
 
-```bash
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
+```http
+GET /health
 ```
 
-### 3. Install dependencies
+---
+
+## ⚙️ Environment Variables
+
+```env
+LLM_PROVIDER=groq
+GROQ_API_KEY=your_key_here
+
+EMBEDDING_MODEL=sentence-transformers/distiluse-base-multilingual-cased-v2
+EMBEDDING_DEVICE=cpu
+
+RAG_TOP_K=40
+RAG_LLM_SNIPPETS=8
+```
+
+---
+
+## ▶️ How to Run the Project
+
+### 1️⃣ Install dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 4. Set up PostgreSQL database
-
-Create a new PostgreSQL database:
-
-```sql
-CREATE DATABASE medask_db;
-```
-
-Then connect to it and enable the pgvector extension:
-
-```sql
-\c medask_db
-CREATE EXTENSION vector;
-```
-
-### 5. Configure database connection
-
-Edit `Backend/database.py` and update the `DATABASE_URL` with your PostgreSQL credentials:
-
-```python
-DATABASE_URL = "postgresql+psycopg2://username:password@localhost:5432/medask_db"
-```
-
-### 6. Set environment variables
-
-**Choose a FREE LLM provider** (see `Backend/LLM_SETUP.md` for details):
-
-**Option 1: Groq (Recommended - FREE)**
-```bash
-# Install Groq
-pip install groq
-
-# Set environment variables
-export LLM_PROVIDER=groq
-export GROQ_API_KEY=your_groq_api_key_here  # Get free key at: https://console.groq.com/
-```
-
-**Option 2: Ollama (100% Free, Local)**
-```bash
-# Install Ollama from https://ollama.ai
-# Then pull a model: ollama pull llama3.1
-
-export LLM_PROVIDER=ollama
-export OLLAMA_MODEL=llama3.1
-```
-
-**Option 3: Gemini (If you have quota)**
-```bash
-export LLM_PROVIDER=gemini
-export GEMINI_API_KEY=your_gemini_api_key_here
-```
-
-**Other optional variables:**
-```bash
-EMBEDDING_MODEL=sentence-transformers/distiluse-base-multilingual-cased-v2
-EMBEDDING_DEVICE=cpu
-RAG_TOP_K=40
-RAG_LLM_SNIPPETS=8
-```
-
-See `Backend/LLM_SETUP.md` for detailed setup instructions.
-
-### 7. Initialize the database
-
-Run the initialization script to create tables:
+### 2️⃣ Initialize database
 
 ```bash
 python init_db.py
 ```
 
-## Running the Application
-
-### Start the FastAPI server
-
-From the `Backend` directory:
+### 3️⃣ Start the backend
 
 ```bash
-uvicorn main:app --reload --host 0.0.0.0 --port 8000
+uvicorn main:app --reload
 ```
 
-The application will be available at:
-- **API**: http://localhost:8000
-- **API Docs**: http://localhost:8000/docs
-- **Upload Page**: http://localhost:8000/upload
-- **Chat Page**: http://localhost:8000/ask
+### 4️⃣ Open in browser
 
-## Usage
+```
+http://localhost:8000
+```
 
-### 1. Upload Documents
+---
 
-1. Navigate to http://localhost:8000/upload
-2. Drag and drop files or click to browse
-3. Supported formats: PDF, DOCX, TXT, CSV
-4. Click "Upload Files" to process documents
+## 🎯 Project Goals
 
-### 2. Ask Questions
+* Help users understand medical documents
+* Provide safe, grounded, document-based answers
+* Demonstrate a full production-ready RAG system
+* Focus on AI engineering rather than UI complexity
 
-1. Navigate to http://localhost:8000/ask
-2. Click "New Chat" to start a conversation
-3. Type your question and press Enter or click Send
-4. The chatbot will search through uploaded documents and provide answers
-5. Each chat maintains its own history
+---
 
-## Database Schema
+## 📌 Why This Project Matters
 
-### Tables
-
-1. **documents**
-   - `id` (UUID, PK)
-   - `filename` (TEXT)
-   - `filetype` (TEXT)
-   - `content_hash` (TEXT, unique)
-   - `uploaded_at` (TIMESTAMP)
-
-2. **document_chunks**
-   - `id` (UUID, PK)
-   - `document_id` (UUID, FK → documents)
-   - `content` (TEXT)
-   - `embedding` (VECTOR(512))
-   - `created_at` (TIMESTAMP)
-
-3. **chats**
-   - `id` (UUID, PK)
-   - `title` (TEXT)
-   - `created_at` (TIMESTAMP)
-
-4. **chat_messages**
-   - `id` (UUID, PK)
-   - `chat_id` (UUID, FK → chats)
-   - `role` (TEXT) - "user" or "assistant"
-   - `content` (TEXT)
-   - `citations` (JSONB)
-   - `created_at` (TIMESTAMP)
-
-## API Endpoints
-
-### Document Management
-- `POST /upload` - Upload a document
-- `GET /documents` - List all documents
-- `DELETE /documents/{document_id}` - Delete a document
-
-### Chat Management
-- `POST /chats` - Create a new chat
-- `GET /chats` - List all chats
-- `GET /chats/{chat_id}/messages` - Get messages for a chat
-- `DELETE /chats/{chat_id}` - Delete a chat
-- `PUT /chats/{chat_id}/title` - Update chat title
-
-### Q&A
-- `POST /ask` - Ask a question (RAG endpoint)
-
-## Configuration
-
-### Environment Variables
-
-- `GEMINI_API_KEY` (required): Your Google Gemini API key
-- `EMBEDDING_MODEL`: Sentence transformer model (default: distiluse-base-multilingual-cased-v2)
-- `EMBEDDING_DEVICE`: Device for embeddings (cpu/cuda) (default: cpu)
-- `GEMINI_MODEL`: Gemini model name (default: gemini-1.5-flash)
-- `RAG_TOP_K`: Number of chunks to retrieve (default: 40)
-- `RAG_LLM_SNIPPETS`: Number of snippets to send to LLM (default: 8)
-
-## Troubleshooting
-
-### Database Connection Issues
-- Ensure PostgreSQL is running
-- Verify database credentials in `database.py`
-- Check that pgvector extension is installed: `CREATE EXTENSION vector;`
-
-### Embedding Model Issues
-- First run will download the model (may take time)
-- Ensure sufficient disk space for model storage
-- For GPU support, install PyTorch with CUDA
-
-### API Key Issues
-- Verify GEMINI_API_KEY is set correctly
-- Check API key is valid at https://aistudio.google.com/
-
-## Notes
-
-- This is a simplified version without user/organization management
-- All documents are shared across all chats
-- No authentication is required (add if deploying to production)
-- The system uses cosine similarity for semantic search via pgvector
-
-## License
-
-This project is part of the ChatBot-RAG system.
-
+* Shows real-world use of RAG
+* Demonstrates vector databases in production
+* Handles multilingual queries correctly
+* Prevents hallucination in sensitive domains
+* Combines AI, backend engineering, and system design
